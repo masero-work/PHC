@@ -22,26 +22,17 @@ Return .T.
 **																							 **
 ***********************************************************************************************
 Function fValidarAcessorios(pAcessorios, pLinha)
-	Local lValido
+	Local lValido, aLetras
 	
 	lValido = .T.
 	
 	** Initialize array and counter
-	Declare aLetters(1,2)
+	DIMENSION aLetras[1,2]
 	nIndex = 0
 
 	** Array para guardar os Nomes dos dossiers a fechar (obrigatório)
 	Declare a_LetrasPermitidas(1)
-	a_LetrasPermitidas = ""
-
-	aadd("a_LetrasPermitidas", "A")
-	aadd("a_LetrasPermitidas", "B")
-	aadd("a_LetrasPermitidas", "C")
-	aadd("a_LetrasPermitidas", "D")
-	aadd("a_LetrasPermitidas", "E")
-	aadd("a_LetrasPermitidas", "F")
-	aadd("a_LetrasPermitidas", "G")
-	aadd("a_LetrasPermitidas", "H")
+	 a_LetrasPermitidas = "A,B,C,D,E,F,G,H"
 
 	** Create RegExp object
 	oRegExp = Createobject("VBScript.RegExp")
@@ -61,8 +52,8 @@ Function fValidarAcessorios(pAcessorios, pLinha)
 			** Check if letter already exists in array
 			lnFound = 0
 			For j = 1 To nIndex
-				If aLetters[j,1] == lcLetter
-					aLetters[j,2] = aLetters[j,2] + 1
+				If aLetras[j,1] == lcLetter
+					aLetras[j,2] = aLetras[j,2] + 1
 					lnFound = 1
 					Exit
 				Endif
@@ -71,18 +62,18 @@ Function fValidarAcessorios(pAcessorios, pLinha)
 			** If not found, add new entry
 			If lnFound = 0
 				nIndex = nIndex + 1
-				Dimension aLetters[nIndex,2]
-				aLetters[nIndex,1] = lcLetter
-				aLetters[nIndex,2] = 1
+				Dimension aLetras[nIndex,2]
+				aLetras[nIndex,1] = lcLetter
+				aLetras[nIndex,2] = 1
 			Endif
 		Endfor
 
 		** Verifica se a letra é permitida
 		For i = 1 To nIndex
-			nPosRelatorio = Ascan(a_LetrasPermitidas, aLetters[i,1], -1, -1, 1)
+			nPosRelatorio = Ascan(a_LetrasPermitidas, aLetras[i,1], -1, -1, 1)
 			**msg(astr(nPosRelatorio))
 			If  nPosRelatorio = 0
-				Messagebox("Linha " + astr(pLinha) + ": " + aLetters[i,1] + Chr(13) + Chr(13) + "Letras permitidas: A, B; C; D; E ;F ;G; H", 0+48, "Acessórios - Letra inválida!!")
+				Messagebox("Linha " + astr(pLinha) + ": " + aLetras[i,1] + Chr(13) + Chr(13) + "Letras permitidas: A, B; C; D; E ;F ;G; H", 0+48, "Acessórios - Letra inválida!!")
 				Return .F.
 			Endif
 		Endfor
