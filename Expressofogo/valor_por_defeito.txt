@@ -1,0 +1,163 @@
+Local mBIStamp, mSel, boNdos
+
+tmpBoNdos=0
+
+If Wexist("SBO")
+	*Vai obter o número do tipo de dossier interno que se encontra em memória
+	tmpBoNdos=bo.ndos
+Endif
+
+If !Wexist("SFTAUTO") And tmpBoNdos=18
+	Select ft
+	mBIStamp=''
+	If sft.adding Or sft.editing
+		Select fi
+		Go Top
+		mLinha1=fi.Design
+		Scan
+			If Not Empty(fi.bistamp)
+				mBIStamp=fi.bistamp
+				Go Bottom
+			Endif
+		Endscan
+
+		Select fi
+		Delete All
+
+		Do FTine2in
+		Replace fi.Design With mLinha1
+		Replace fi.bistamp With mBIStamp
+
+		Do Ftactref
+		If Not Empty(mBIStamp)
+			mDataO=dtoSql(bi.dataobra)
+			TEXT TO mRel NOSHOW TEXTMERGE
+				SELECT bi.obrano, bi.rdata
+				FROM bi
+				WHERE bi.bistamp='<<mBIStamp>>'
+			ENDTEXT
+			u_sqlexec(mRel,"tmpObrano")
+
+			TEXT TO mSel NOSHOW TEXTMERGE
+			SELECT DISTINCT
+				CASE
+					WHEN CONVERT(varchar,left(bi.u_codacess,1))='M' AND bi.u_modelo='C.C.R.' THEN 7 
+					WHEN CONVERT(varchar,left(bi.u_codacess,1))='M' AND bi.u_modelo='B.I.T.T.' THEN 8
+					wHEN CONVERT(varchar,left(bi.u_codacess,1))='M' AND bi.u_modelo='B.T.G.' THEN 8
+					WHEN CONVERT(varchar,left(bi.u_codacess,1))='T' THEN 9
+					WHEN CONVERT(varchar,left(bi.u_codacess,1))='I' THEN 10
+				ELSE
+					100
+				END,
+				COUNT(*) AS Total,
+				st.ref
+			FROM bi inner join st ON
+				CASE
+					WHEN CONVERT(varchar,left(bi.u_codacess,1))='M' AND bi.u_modelo='C.C.R.' THEN 7
+					WHEN CONVERT(varchar,left(bi.u_codacess,1))='M' AND bi.u_modelo='B.I.T.T.' THEN 8
+					wHEN CONVERT(varchar,left(bi.u_codacess,1))='M' AND bi.u_modelo='B.T.G.' THEN 8
+					WHEN CONVERT(varchar,left(bi.u_codacess,1))='T' THEN 9
+					WHEN CONVERT(varchar,left(bi.u_codacess,1))='I' THEN 10
+				ELSE
+					100
+				END=st.qttesp
+			WHERE bi.ndos=18 AND bi.obrano=<<tmpObrano.obrano>> AND bi.rdata='<<dtoSQL(tmpObrano.rdata)>>'
+			GROUP BY
+				CASE
+					WHEN CONVERT(varchar,left(bi.u_codacess,1))='M' AND bi.u_modelo='C.C.R.' THEN 7
+					WHEN CONVERT(varchar,left(bi.u_codacess,1))='M' AND bi.u_modelo='B.I.T.T.' THEN 8
+					wHEN CONVERT(varchar,left(bi.u_codacess,1))='M' AND bi.u_modelo='B.T.G.' THEN 8
+					WHEN CONVERT(varchar,left(bi.u_codacess,1))='T' THEN 9
+					WHEN CONVERT(varchar,left(bi.u_codacess,1))='I' THEN 10
+				ELSE
+					100
+				END,
+				st.ref
+			ENDTEXT
+
+			u_sqlexec(mSel,"tmpLinhas")
+
+			Select tmpLinhas
+			Go Top
+			Scan
+				Select fi
+				Do FTine2in
+				Replace fi.ref With tmpLinhas.ref
+				Replace fi.qtt With tmpLinhas.Total
+				Replace fi.bistamp With mBIStamp
+				Do Ftactref
+			Endscan
+			Do FTTOTS With sft.Euro
+			Do U_FTILIQ
+			sft.Refresh()
+		Else
+			Return
+		Endif
+	Endif
+	Select fi
+	Go Top
+	Select ft
+Else
+	If !Wexist("SFTAUTO") And tmpBoNdos = 12
+	
+		Select ft
+		mBIStamp=''
+		If sft.adding Or sft.editing
+			Select fi
+			Go Top
+			mLinha1=fi.Design
+			Scan
+				If Not Empty(fi.bistamp)
+					mBIStamp=fi.bistamp
+					Go Bottom
+				Endif
+			Endscan
+
+			Select fi
+			Delete All
+
+			Do FTine2in
+			Replace fi.Design With mLinha1
+			Replace fi.bistamp With mBIStamp
+			Do Ftactref
+
+			If Not Empty(mBIStamp)
+				mDataO=dtoSql(bi.dataobra)
+				TEXT TO mRel NOSHOW TEXTMERGE
+				SELECT bi.obrano
+				FROM bi
+				WHERE bi.bistamp='<<mBIStamp>>'
+				ENDTEXT
+				u_sqlexec(mRel,"tmpObrano")
+
+				TEXT TO mSel NOSHOW TEXTMERGE
+					SELECT distinct bi.u_agente, bi.binum1, convert(int,left(bi.u_codacess,1)), COUNT(*) AS Total,st.ref
+					FROM bi inner join st on bi.u_agente=st.usr4 and bi.binum1=st.pbruto and convert(int,LEFT(bi.u_codacess,1))=st.qttesp  and (bi.design=st.usr1 or convert(int,LEFT(bi.u_codacess,1))<>4)
+					WHERE bi.ndos=12 and bi.obrano=<<tmpObrano.obrano>> and bi.u_agente <> '' and dataobra='<<mDataO>>'
+					GROUP BY bi.u_agente, bi.binum1, convert(int,left(bi.u_codacess,1)),st.ref
+				ENDTEXT
+				u_sqlexec(mSel,"tmpLinhas")
+				Select tmpLinhas
+				Go Top
+				Scan
+					Select fi
+					Do FTine2in
+					Replace fi.ref With tmpLinhas.ref
+					Replace fi.qtt With tmpLinhas.Total
+					Replace fi.bistamp With mBIStamp
+					Do Ftactref
+				Endscan
+				Do FTTOTS With sft.Euro
+				Do U_FTILIQ
+				sft.Refresh()
+			Else
+				Return
+			Endif
+		Endif
+		Select fi
+		Go Top
+		Select ft
+	Else
+		Return
+	Endif
+Endif

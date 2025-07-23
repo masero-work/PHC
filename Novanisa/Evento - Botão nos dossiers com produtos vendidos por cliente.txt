@@ -1,0 +1,97 @@
+'Criar o botão que vai ativar o browlist
+Dim button As New NossoButton
+button.ID = "TesteBrowlist"
+button.Text = "Ver Clientes"
+button.AppendClass("btn btn-default btn-sm")
+button.SetStyle("margin-left","5px")
+mpage.Master.FindControl("conteudo").FindControl("sumario").Controls.Add(button)
+
+Dim clList As New BrowList With {
+.ID = "listaclem",
+.Title = "Procurar por clientes ou contactos",
+.Type = BrowListTypeEnum.GridWithVariables 'Se tem variáveis
+}
+
+With clList.Grid
+.FieldId = "stamp"
+.TitleExpression = "title" 'Define uma expressão para o título
+.MultiSelectRows = True
+.ShowColumnToSelect = True
+.AddGridColumn("nome", "Nome")
+.AddGridColumn("ncont", "Contribuinte")
+End With
+
+'Obter a definição das variáveis
+clList.ListContext.GetVariablesFunction = Function(args)
+Dim variables As New BrowListVariables
+'Valores para escolher na combo
+Dim values As New Dictionary(Of String, String) From {
+{"cl", "Clientes"},
+{"em", "Contactos"}
+}
+
+'Define uma variável do tipo combo e um valor por defeito
+variables.AddComboVariable(BrowlistDataTypeEnum.Text, "tipo", "Tabela", values, "cl")
+'Define uma varável de texto
+variables.AddTextVariable("nome", "Nome", "")
+'Define uma varável integer
+variables.AddIntegerVariable("no", "Número", 0)
+'Define uma varável de data
+variables.AddDateVariable("data", "Data")
+'Define uma variável boleana
+variables.AddBooleanVariable("boleano", "Boleano", False)
+
+'Define o objecto para envio das variáveis e retorna-o
+With args.GetVariablesObj(variables)
+'Define variável para definir título do ecrã
+.SetValue("title", "")
+
+Return .ThisObject
+End With
+End Function
+
+clList.ListContext.GetModelFunctionAsync = Async Function(args)
+Dim vars = args.Variables
+Dim filters As New PhcTableFilter
+'Obtém o valor da variável
+Dim stringValue As String = vars.GetValueString("nome")
+
+If stringValue.IsNotNullOrEmpty Then
+filters.AddFilter("nome like @nome")
+filters.AddSqlStringParameter("nome", $"%{stringValue}%")
+End If
+
+Dim query As PhcCommandBuilder
+Dim title As String
+
+stringValue = vars.GetValueString("tipo")
+
+If stringValue = "cl" Then
+title = "Clientes"
+query = PhcCommandBuilder.CreateSelect("clstamp as stamp,nome,ncont").From("cl")
+Else
+title = "Contactos"
+query = PhcCommandBuilder.CreateSelect("emstamp as stamp,nome,ncont").From("em")
+End If
+
+'Obtém o objecto para envio dos valores e retorna-o
+With args.GetDataObj(Await query.Where(filters).GetSqlResultAsync)
+.SetValue("title", title)
+
+Return .ThisObject
+End With
+End Function
+
+clList.ListContext.SetSelectRowsFunction = Function(args)
+Dim result As New PhcDynamicObject
+
+'Deve ser colocado o código de tratamento do resultado
+
+'Se quiser indicar para o form não fechar
+'result.SetValue("close", False)
+
+Return New JsonMessage(Of PhcDynamicObject)(result)
+End Function
+
+clList.AddToForm(mpage.tonormalform)
+clList.SetShowBrowListFromButton(button)

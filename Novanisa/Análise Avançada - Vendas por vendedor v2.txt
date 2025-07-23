@@ -1,0 +1,25 @@
+SELECT 
+	FT.NMDOC as descricao_a, 
+	sum( case when month(fdata)=1 then ettiliq else 0 end ) as mes1 , 
+	sum( case when month(fdata)=2 then ettiliq else 0 end ) as mes2 , 
+	sum( case when month(fdata)=3 then ettiliq else 0 end ) as mes3 , 
+	sum( case when month(fdata)=4 then ettiliq else 0 end ) as mes4 , 
+	sum( case when month(fdata)=5 then ettiliq else 0 end ) as mes5 , 
+	sum( case when month(fdata)=6 then ettiliq else 0 end ) as mes6 , 
+	sum( case when month(fdata)=7 then ettiliq else 0 end ) as mes7 , 
+	sum( case when month(fdata)=8 then ettiliq else 0 end ) as mes8 , 
+	sum( case when month(fdata)=9 then ettiliq else 0 end ) as mes9 , 
+	sum( case when month(fdata)=10 then ettiliq else 0 end ) as mes10 , 
+	sum( case when month(fdata)=11 then ettiliq else 0 end ) as mes11 , 
+	sum( case when month(fdata)=12 then ettiliq else 0 end ) as mes12 , 
+	sum(ettiliq) as total 
+FROM FT (nolock) inner join TD on ft.ndoc = td.ndoc 
+WHERE 
+	ft.anulado = 0 and 
+	(ft.tipodoc=1 or ft.tipodoc=3) and 
+	ft.fno>0 and 
+	td.REGRD = 0 and 
+	( year(fdata)=2024 ) and
+	ft.vendedor = 74
+GROUP BY FT.NMDOC 
+ORDER BY FT.NMDOC

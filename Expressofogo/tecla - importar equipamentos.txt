@@ -1,0 +1,139 @@
+select BO
+if bo.nome = ' '
+	msg('Preencha primeiro o campo CLIENTE!')
+	return
+endif
+if ndos=12 and (sbo.editing or sbo.adding)
+	** ------------------------------------------------------------
+	** VARIAVEIS
+	** ------------------------------------------------------------
+	Local Sql, eventDebug, stampIDU, caminhoFicheiroPDF, mymail
+	Create Cursor lequip(Nserie c(14), NFabr c(14), NInt c(14), Marca c(18),Modelo c(18), lPP l(1), lGarr l(1), KgLt n(9.1), dCarr d(12), dPH d(12), dFabr d(12), Local c(40), simnao l(1), stamp c(30))
+	** Verificar se existe folhas de serviço por enviar
+	TEXT TO msel TEXTMERGE NOSHOW
+		SELECT serie, u_lnserie, u_lnfabr, u_NInterno, Marca, u_TipoPP, u_TipoGarr,
+ 			   Maquina, u_Peso, u_DUltCarr, u_DProvaH, u_DFabrico, u_Localiza, mastamp
+		FROM MA
+		WHERE ma.no=<<bo.no>> and ma.estab=<<bo.estab>> and ma.marca <> 'EXTINÇÃO POR ÁGUA'
+		ORDER BY serie ASC 
+	ENDTEXT
+	u_sqlexec(msel,"malist")
+	If Reccount("malist") >0
+	Declare list_tit(13), list_cam(13), list_tam(13), list_pic(13), list_ronly(13)
+	list_tit(1)="Nº Série"
+	list_tit(2)="Nº Fabrico"
+	list_tit(3)="Nº Interno"
+	list_tit(4)="Marca"
+	list_tit(5)="Modelo"
+	list_tit(6)="PP"
+	list_tit(7)="Garr"
+	list_tit(8)="Kg/Lt"
+	list_tit(9)="Data Carrg."
+	list_tit(10)="Data PH"
+	list_tit(11)="Data Fabrico"
+	list_tit(12)="Localização"
+	list_tit(13)="Enviar?"
+	list_cam(1)="lequip.nSerie"
+	list_cam(2)="lequip.nFabr"
+	list_cam(3)="lequip.nInt"
+	list_cam(4)="lequip.Marca"
+	list_cam(5)="lequip.Modelo"
+	list_cam(6)="lequip.lPP"
+	list_cam(7)="lequip.LGarr"
+	list_cam(8)="lequip.KgLt"
+	list_cam(9)="lequip.dCarr"
+	list_cam(10)="lequip.dPH"
+	list_cam(11)="lequip.dFabr"
+	list_cam(12)="lequip.Local"
+	list_cam(13)="lequip.simnao"
+	list_pic(1)=""
+	list_pic(2)=""	
+	list_pic(3)=""
+	list_pic(4)=""
+	list_pic(5)=""
+	list_pic(6)="LOGIC"
+	list_pic(7)="LOGIC"
+	list_pic(8)="999999999.9"
+	list_pic(9)="##.##.####"
+	list_pic(10)="##.##.####"
+	list_pic(11)="##.##.####"
+	list_pic(12)=""
+	list_pic(13)="LOGIC"
+	list_ronly(1)=.T.
+	list_ronly(2)=.T.
+	list_ronly(3)=.T.
+	list_ronly(4)=.T.
+	list_ronly(5)=.T.
+	list_ronly(6)=.T.
+	list_ronly(7)=.T.
+	list_ronly(8)=.T.
+	list_ronly(9)=.T.
+	list_ronly(10)=.T.
+	list_ronly(11)=.T.
+	list_ronly(12)=.T.
+	list_ronly(13)=.F.
+	list_tam=8*10
+	
+	select bi
+	delete
+	select malist
+	
+	scan
+	select lequip
+	append blank
+	if malist.u_LNSerie = .T.
+		replace lequip.nSerie with malist.serie
+	endif
+	if malist.u_LNFabr = .T.
+		replace lequip.nFabr with malist.serie
+	endif
+	replace lequip.nInt with malist.u_NInterno
+	replace lequip.Marca with malist.Marca
+	replace lequip.Modelo with malist.Maquina
+	replace lequip.lPP with malist.u_TipoPP
+	replace lequip.LGarr with malist.u_TipoGarr
+	replace lequip.KgLt with val(malist.u_Peso)
+	replace lequip.dCarr with malist.u_DUltCarr
+	replace lequip.dPH with malist.u_DProvaH
+	replace lequip.dFabr with malist.u_DFabrico
+	replace lequip.Local with malist.u_Localiza
+	replace lequip.stamp with malist.mastamp
+	endscan
+	m.escolheu=.f.
+	
+	=CURSORSETPROP("Buffering",5,"lequip")
+	browlist("Listagem de equipamentos!","lequip","meubrowlista",.T.)
+	
+	if m.escolheu
+	Select lequip
+	Scan
+		If lequip.simnao=.T.
+			do boine2in 
+			replace bi.u_Nserie with lequip.nSerie	
+			replace bi.u_NFabrico with lequip.nFabr
+			replace bi.u_NInterno with lequip.nInt
+			replace bi.design with lequip.marca
+			replace bi.u_TipoPP with lequip.lPP
+			replace bi.u_TipoGarr with lequip.lGarr
+			replace bi.BINum1 with lequip.KgLt
+			IF ASTR(YEAR(lequip.dCarr)) <> '1900'
+				replace bi.u_DataCarr with ASTR(YEAR(lequip.dCarr))
+			ENDIF
+			IF ASTR(YEAR(lequip.dPH)) <> '1900'
+				replace bi.u_DataPH with ASTR(YEAR(lequip.dPH))
+			ENDIF
+			IF ASTR(YEAR(lequip.dFabr)) <> '1900'
+				replace bi.u_DataFabr with ASTR(YEAR(lequip.dFabr))
+			ENDIF
+			replace bi.lobs with lequip.local
+			replace bi.u_mastamp with lequip.stamp
+		Endif
+	endscan
+	Endif
+	else
+	msg('O cliente não tem equipamentos associados!')
+		return
+	Endif
+Endif
+sbo.refresh()
+Return

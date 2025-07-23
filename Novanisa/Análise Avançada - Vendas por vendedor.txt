@@ -1,0 +1,42 @@
+Dim cSEL as String
+
+cSEL = $"
+	Declare 
+		@ano int = #1#,
+		@vendedor int = " + xcuser.uservendedor()
+
+cSEL += $"
+SELECT
+	sum(ft.eivain1) + sum(ft.eivain2) + sum(ft.eivain3) + sum(ft.eivain4) + sum(ft.eivain5) + sum(ft.eivain6) + sum(ft.eivain7) + sum(ft.eivain8) + sum(ft.eivain9),
+	sum(ft.ecusto) as 'Custo',
+	(((sum(ft.eivain1) + sum(ft.eivain2) + sum(ft.eivain3) + sum(ft.eivain4) + sum(ft.eivain5) + sum(ft.eivain6) + sum(ft.eivain7) + sum(ft.eivain8) + sum(ft.eivain9)) - sum(ft.ecusto)) / (sum(ft.eivain1) + sum(ft.eivain2) + sum(ft.eivain3) + sum(ft.eivain4) + sum(ft.eivain5) + sum(ft.eivain6) + sum(ft.eivain7) + sum(ft.eivain8) + sum(ft.eivain9))) * 100 as 'Margem'
+FROM ft (nolock) INNER JOIN td (nolock) ON ft.ndoc = td.ndoc AND td.regrd = 0 
+WHERE 
+	ft.tipodoc <> 4 
+	AND ft.tipodoc <> 5 
+	AND ft.anulado = 0
+	AND FT.fno >= 0
+	AND td.tiposaft <> 'FC'
+	AND td.tiposaft <> 'CC'
+	AND ft.vendedor = @vendedor"
+
+Dim dt as Datatable = cdata.getdatatable(cSEL)
+return dt
+
+	Declare 
+		@ano int = 2024,
+		@vendedor int = 1
+
+SELECT
+	sum(ft.eivain1) + sum(ft.eivain2) + sum(ft.eivain3) + sum(ft.eivain4) + sum(ft.eivain5) + sum(ft.eivain6) + sum(ft.eivain7) + sum(ft.eivain8) + sum(ft.eivain9),
+	sum(ft.ecusto) as 'Custo',
+	(((sum(ft.eivain1) + sum(ft.eivain2) + sum(ft.eivain3) + sum(ft.eivain4) + sum(ft.eivain5) + sum(ft.eivain6) + sum(ft.eivain7) + sum(ft.eivain8) + sum(ft.eivain9)) - sum(ft.ecusto)) / (sum(ft.eivain1) + sum(ft.eivain2) + sum(ft.eivain3) + sum(ft.eivain4) + sum(ft.eivain5) + sum(ft.eivain6) + sum(ft.eivain7) + sum(ft.eivain8) + sum(ft.eivain9))) * 100 as 'Margem'
+FROM ft (nolock) INNER JOIN td (nolock) ON ft.ndoc = td.ndoc AND td.regrd = 0 
+WHERE 
+	ft.tipodoc <> 4 
+	AND ft.tipodoc <> 5 
+	AND ft.anulado = 0
+	AND FT.fno >= 0
+	AND td.tiposaft <> 'FC'
+	AND td.tiposaft <> 'CC'
+	AND ft.vendedor = @vendedor

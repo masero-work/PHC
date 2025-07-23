@@ -1,0 +1,26 @@
+- Criação do dossier interno Manutenção
+- Tecla para introduzir veículos nos dossiers
+- Tecla para criação do histórico
+
+
+- Campos de utilizador
+	- Equipamentos
+		ma.u_inativo
+	- BO
+		- kms
+	- BI
+		- combust
+		- segura
+		-ruido
+		
+- Valores por defeito
+	
+		
+- Personalização de ecrã
+	- Equipamentos
+		- campo u_inativo
+
+
+
+
+Questionar combustivel, ruido e segurança na tabela ST

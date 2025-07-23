@@ -1,0 +1,15 @@
+TEXT To uSql Noshow Textmerge
+	Select bdados From ifl (nolock) where oritable='ST' and recstamp='<<Alltrim(st.ststamp)>>' and uniqueid='imagem'
+ENDTEXT
+**msg(uSql)
+
+If u_sqlexecbin(uSql,"mResult") And Reccount("mResult") > 0
+	Select mResult
+	SST.Pageframe1.Page1.obj78.Picture = ""
+	msg(astr(
+	SST.Pageframe1.Page1.obj78.Visible = .T.))
+	SST.Pageframe1.Page1.obj78.PictureVal = mResult.bdados
+	SST.Pageframe1.Page1.obj78.Visible = .T.
+Else
+	SST.Pageframe1.Page1.obj78.Visible = .F.
+Endif

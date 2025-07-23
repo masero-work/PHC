@@ -1,0 +1,180 @@
+Dim mf = mPage.ToMainForm
+
+If mf.PropEstadoDoMainForm <> Normalform.EstadoDoMainForm.Consultando Then
+Dim getListaArtigos As New BrowList With {
+.Type = BrowListTypeEnum.GridWithVariables,
+.ID = "getListaArtigosBrowlist",
+.Title = "Adicionar artigos",
+.OkButtonCaption = "Adicionar",
+.AddMainformModel = True 'Porque precisamos do mainformdataset
+}
+
+With getListaArtigos.Grid
+.FieldId = "stamp"
+.MultiSelectRows = True
+.ShowColumnToSelect = True
+.SortField = "design"
+.Editable = False
+
+With .AddGridColumn("ref", "Referência").SetReadOnly
+.Link = "../sto/stform.aspx?stamp={stampenc}"
+.LinkVars.Add("stampenc")
+.LinkTarget = LinkTargetEnum.NewTab
+End With
+
+.AddGridColumn("design", "Designação").SetReadOnly
+.AddGridNumberColumn("qtt", "Quantidade", 2)
+.AddGridNumberColumn("value", "Preço de venda", 2, True).SetReadOnly
+.AddGridNumberColumn("stock", "Stock", 2, True).SetReadOnly
+End With
+
+'Obter a definição das variáveis
+getListaArtigos.ListContext.
+GetVariablesFunction = Function(args)
+Dim variables As New BrowListVariables
+
+variables.AddBooleanVariable("contido", "Procura contida")
+variables.AddTextVariable("ref", "Referência")
+variables.AddTextVariable("design", "Designação")
+
+
+'Define o objecto para envio das variáveis e retorna-o
+With args.GetVariablesObj(variables)
+Return .ThisObject
+End With
+End Function
+
+getListaArtigos.ListContext.
+GetModelFunctionAsync = Async Function(args)
+Dim vars = args.Variables
+Dim filters As New PhcTableFilter
+
+'Obtém o valor das variáveis
+Dim ref As String = vars.ItemToString("ref")
+Dim design As String = vars.ItemToString("design")
+Dim contido As Boolean = vars.ItemToBoolean("contido")
+
+If ref.IsNullOrEmpty AndAlso design.IsNullOrEmpty Then
+Return New PhcDynamicObject
+End If
+
+'Adicionar filtros
+filters.AddFilter("stock>0")
+
+Dim preValue As String = ""
+
+If contido Then
+preValue = "%"
+End If
+
+If ref.IsNotNullOrEmpty Then
+filters.AddFilter("st.ref like @ref").AddSqlStringParameter("ref", $"{preValue}{ref}%")
+End If
+
+If design.IsNullOrEmpty Then
+filters.AddFilter("st.design like @design").AddSqlStringParameter("design", $"{preValue}{design}%")
+End If
+
+Dim query = PhcCommandBuilder.
+CreateSelect("st.ststamp as stamp, st.ref, st.design, 1 as qtt, st.epv1 as value, st.stock").
+From("st")
+
+Dim values = Await query.Where(filters).GetSqlResultAsync
+
+values.AddNewColumn("stampenc", GetType(String)).Expression = Function(row, value)
+Return row.ItemToString("stamp").FoxEncrypt
+End Function
+
+'Obtém o objecto para envio dos valores e retorna-o
+With args.GetDataObj(values)
+Return .ThisObject
+End With
+End Function
+
+getListaArtigos.ListContext.
+SetSelectRowsFunction = Function(args)
+Dim response As New JsonResponse
+Dim hasError As Boolean
+
+If Not args.Ids.Any Then
+response.SetToError
+response.AddMessage("Não foi selecionado nenhum registo.")
+
+Return response
+End If
+
+Dim values = args.GetSelectedValues(getListaArtigos.Grid.FieldId)
+Dim form As New BoFormClass(args.FormModel.GetMainFormDataset, args.FormModel.DocType)
+Dim indexToInsert As Integer
+Dim newRow As BiRow
+Dim messages As New List(Of String)
+
+If form.Ts Is Nothing Then
+response.SetToError
+response.AddMessage(PhcCulture.GetString("boform_naoAcedeCfgdocs"))
+
+Return response
+End If
+
+For Each row In values
+Try
+indexToInsert = form.NewBiLine(args.FormModel.FormName, "", -1)
+
+newRow = form.Bis(indexToInsert).ToTypedRow(Of BiRow)
+newRow.Ref = row.ItemToString("ref")
+newRow.Qtt = row.ItemToDecimal("qtt")
+
+form.ValidaRef("ref", newRow, args.FormModel.FormName)
+
+Catch ex As Exception
+hasError = True
+messages.Add(ex.Message)
+End Try
+Next
+
+If Not hasError Then
+Dim result = cdata.SaveDataSet(form.MainformDataset)
+
+If result.IsNullOrEmpty Then
+response.AddMessage("Foi gravado com sucesso.")
+response.AddClientEvent("updateBiGrid")
+
+Return response
+End If
+
+messages.Add(result)
+End If
+
+Dim errorMessages As New BootstrapAlerts
+
+For Each message In messages
+errorMessages.AddNewMessage(message)
+Next
+
+With PhcHtmlControl.Div.SetClass("margintop30")
+.AddControl(PhcHtmlControl.H5.SetInnerText("Erros"))
+
+If errorMessages.Messages.Any Then
+.AddControl(errorMessages)
+End If
+
+response.SetValue("htmlMessages", .RenderControlToString)
+End With
+
+response.SetToError
+response.SetValue("close", False) 'Para não fechar o browlist
+response.SetValue("hideValues", True) 'Para esconder os valores
+
+Return response
+End Function
+
+'Adiciona browlist ao form
+getListaArtigos.AddToForm(mf)
+
+Dim BiGrid As MainformKoGrid = CType(mf.Conteudo.FindControl("BiGrid"), MainformKoGrid)
+
+'Cria botão na grelha das linhas para abrir browlist
+With BiGrid.AddLinkButton("BiGridAddArtigos", "Adicionar artigos", "glyphicon glyphicon-plus", "Adicionar artigos", hideOnView:=True)
+.BindClickExpression = $"function(data, event) {{{ getListaArtigos.GetShowBroListJavascriptFunction }}}"
+End With
+End If
