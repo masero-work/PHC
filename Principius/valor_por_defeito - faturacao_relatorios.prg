@@ -5,7 +5,6 @@ Local nNumDos, mBIStamp, mSel, boNdos
 
 nNumDos = 0
 
-
 **msg("faturação de relatórios")
 If Wexist("SBO")
 	** Vai obter o número do dossier interno que se encontra em memória
