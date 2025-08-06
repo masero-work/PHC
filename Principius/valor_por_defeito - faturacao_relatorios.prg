@@ -1,21 +1,20 @@
 Local nNumDos, mBIStamp, mSel, boNdos
 
-**select bo
-**nNumDos = bo.ndos
-
 nNumDos = 0
 
-**msg("faturação de relatórios")
+** Vai obter o número interno do dossier que se encontra em memória
 If Wexist("SBO")
-	** Vai obter o número do dossier interno que se encontra em memória
-	nNumDos = bo.ndos
-
+	nNumDos = bo.ndos   
+else
+    messagebox("Não foi encontrado nenhum dossier interno em memória." + chr(13) + "Contate o suporte técnico!", "Erro", 16)
 Endif
+
 ** Cursor para colocar as linhas com erros
 Create Cursor curErros (num_serie C(50), Erro C(100), stamp C(25))
+
 Do Case
 
-		** Relatório de Manutenção Extintores
+		** Relatório de Manutenção de Extintores
 	Case !Wexist("SFTAUTO") And nNumDos = 12
 		Select ft
 		mBIStamp = ""
@@ -39,7 +38,7 @@ Do Case
 			If Not Empty(mBIStamp)
 				mDataO = dtoSql(bi.dataobra)
 				TEXT TO mRel NOSHOW TEXTMERGE
-					SELECT bi.obrano
+					SELECT bi.obrano, bi.bostamp
 					FROM bi
 					WHERE bi.bistamp='<<mBIStamp>>'
 				ENDTEXT
@@ -55,7 +54,7 @@ Do Case
 					WHERE bi.ndos = 12 AND bi.obrano = <<tmpObrano.obrano>> AND bi.u_agente <> '' AND dataobra = '<<mDataO>>'
 					GROUP BY bi.u_agente, bi.binum1, CONVERT(int, left(bi.u_codacess, 1)), st.ref
 				ENDTEXT
-				msg(mSel)
+				**msg(mSel)
 				**	fAdicionarErros(12, "pErro")
 				If Not u_sqlexec(mSel,"tmpLinhas")
 					msg("Erro ao importar os equipamentos, contate o administrador de sistema!")
@@ -71,6 +70,114 @@ Do Case
 					Replace fi.bistamp With mBIStamp
 					Do Ftactref
 				Endscan
+
+
+
+				*****************INSERIR ACESSÓRIOS AQUI
+
+				*!* SELECT
+				*!* TRIM(value) AS letter,
+				*!* COUNT(*) AS count
+				*!* FROM (
+				*!* SELECT value
+				*!* FROM bi
+				*!* JOIN bi2 ON bi.bistamp = bi2.bi2stamp
+				*!* CROSS APPLY STRING_SPLIT(bi2.u_acess, ';')
+				*!* WHERE bi.bostamp = '<<alltrim(tmpObrano.bostamp)>>'
+				*!* ) AS split_letters
+				*!* GROUP BY TRIM(value)
+				*!* ORDER BY letter
+
+
+
+				TEXT TO mSEL2 NOSHOW TEXTMERGE
+
+					-- Remove tabelas temporárias se existirem
+					DROP TABLE IF EXISTS #Letters;
+    				DROP TABLE IF EXISTS #Results;
+
+                    -- Variáveis para armazenar a letra e o SQL dinâmico
+                    DECLARE @letter NVARCHAR(10);
+                    DECLARE @count INT;
+                    DECLARE @ndos INT;
+                    DECLARE @sql NVARCHAR(MAX);
+
+                    Set @ndos = <<nNumDos>>
+                    
+                    -- Cria tabela temporária para armazenar as letras                       
+					SELECT 
+                        TRIM(value) AS letter,
+                        COUNT(*) AS letter_count
+                    INTO #Letters
+                    FROM (
+                        SELECT value
+                        FROM bi
+                        JOIN bi2 ON bi.bistamp = bi2.bi2stamp
+                        CROSS APPLY STRING_SPLIT(bi2.u_acess, ';')
+                        WHERE bi.bostamp = '<<alltrim(tmpObrano.bostamp)>>'
+                        ) AS split_letters
+                    GROUP BY TRIM(value);
+
+                    -- Cria tabela temporária para armazenar os resultados
+                    CREATE TABLE #Results (
+                        letter NVARCHAR(10),
+                        letter_count INT,
+                        ref NVARCHAR(18)
+                    );
+
+                    -- Cursor para iterar sobre as letras
+                    DECLARE letter_cursor CURSOR FOR
+                    SELECT letter, letter_count FROM #Letters;
+
+                    OPEN letter_cursor;
+                    FETCH NEXT FROM letter_cursor INTO @letter, @count;
+
+                    WHILE @@FETCH_STATUS = 0
+                    BEGIN
+
+                        SET @sql = '
+                            INSERT INTO #Results (letter, letter_count, ref)
+                                SELECT ''' + @letter + ''', ' + CAST(@count AS NVARCHAR) + ', st.ref
+                                FROM st (nolock) JOIN stobs (nolock) ON st.ref = stobs.ref
+                                WHERE stobs.u_ndos = ' + CAST(@ndos AS NVARCHAR) + ' AND st.u_acess = ''' + @letter + ''';';
+
+                        EXEC sp_executesql @sql;
+                        --PRINT @sql; -- For debugging; replace with EXEC sp_executesql @sql to run
+
+                        FETCH NEXT FROM letter_cursor INTO @letter, @count;
+                    END
+
+                    CLOSE letter_cursor;
+                    DEALLOCATE letter_cursor;
+                    DROP TABLE #Letters
+	                select * from #Results order by letter
+                    DROP TABLE #Results
+				ENDTEXT
+				msg(mSEL2)
+				If Not u_sqlexec(mSEL2, "tmpAccessorios")
+					msg(mSEL2)
+					msg("Erro ao importar os equipamentos, contate o administrador de sistema!")
+					Return
+				**Else
+				**	Browse
+				Endif
+
+				Select tmpAccessorios
+				Go Top
+				Scan
+					Select fi
+					Do FTine2in
+					Replace fi.ref      With tmpAccessorios.ref
+					Replace fi.qtt      With tmpAccessorios.letter_count
+					Replace fi.bistamp  With mBIStamp
+					Do Ftactref
+				Endscan
+
+
+				********************************************
+
+
+
 				Do FTTOTS With sft.Euro
 				Do U_FTILIQ
 				sft.Refresh()
