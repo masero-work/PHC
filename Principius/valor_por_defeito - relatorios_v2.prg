@@ -5,8 +5,8 @@ nNumDos = 0
 ** Vai obter o número interno do dossier que se encontra em memória
 If Wexist("SBO")
 	nNumDos = bo.ndos   
-else
-    messagebox("Não foi encontrado nenhum dossier interno em memória." + chr(13) + "Contate o suporte técnico!", "Erro", 16)
+**else
+    **messagebox("Não foi encontrado nenhum dossier interno em memória." + chr(13) + "Contate o suporte técnico!", "Erro", 16)
 Endif
 
 ** Cursor para colocar as linhas com erros
@@ -73,23 +73,7 @@ Do Case
 
 
 
-				*****************INSERIR ACESSÓRIOS AQUI
-
-				*!* SELECT
-				*!* TRIM(value) AS letter,
-				*!* COUNT(*) AS count
-				*!* FROM (
-				*!* SELECT value
-				*!* FROM bi
-				*!* JOIN bi2 ON bi.bistamp = bi2.bi2stamp
-				*!* CROSS APPLY STRING_SPLIT(bi2.u_acess, ';')
-				*!* WHERE bi.bostamp = '<<alltrim(tmpObrano.bostamp)>>'
-				*!* ) AS split_letters
-				*!* GROUP BY TRIM(value)
-				*!* ORDER BY letter
-
-
-
+				***************** ACESSÓRIOS *****************
 				TEXT TO mSEL2 NOSHOW TEXTMERGE
 					-- Remove tabelas temporárias se existirem
 					DROP TABLE IF EXISTS #Letters;
@@ -116,7 +100,7 @@ Do Case
                         FROM bi
                         JOIN bi2 ON bi.bistamp = bi2.bi2stamp
                         CROSS APPLY STRING_SPLIT(bi2.u_acess, ';')
-                        WHERE bi.bostamp = 'RFC25070958795,203000001'
+                        WHERE bi.bostamp = '<<alltrim(tmpObrano.bostamp)>>'
                     ) AS split_letters
                     GROUP BY LTRIM(RTRIM(value));
 
@@ -199,14 +183,11 @@ Do Case
 					Do Ftactref
 				Endscan
 
-
-				********************************************
-
-
-
 				Do FTTOTS With sft.Euro
 				Do U_FTILIQ
 				sft.Refresh()
+                ***************** ACESSÓRIOS *******************
+
 			Else
 				Return
 			Endif
