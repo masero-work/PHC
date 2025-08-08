@@ -50,7 +50,7 @@ Do Case
 						CONVERT(INT, left(bi.u_codacess, 1)) AS 'codigo_trabalho',
 						COUNT(*) AS 'total_ref',
 						st.ref
-					FROM bi (nolock) JOIN st (nolock) ON bi.u_agente = st.u_agente AND bi.binum1 = st.pbruto AND convert(int, LEFT(bi.u_codacess, 1)) = st.u_codtrab AND CONVERT(int, LEFT(bi.u_codacess,1)) <> 4
+					FROM bi (nolock) JOIN st (nolock) ON bi.u_agente = st.u_agente AND bi.binum1 = st.pbruto AND convert(int, LEFT(bi.u_codacess, 1)) = st.u_codtrab AND CONVERT(int, LEFT(bi.u_codacess,1)) <> 100
 					WHERE bi.ndos = 12 AND bi.obrano = <<tmpObrano.obrano>> AND bi.u_agente <> '' AND dataobra = '<<mDataO>>'
 					GROUP BY bi.u_agente, bi.binum1, CONVERT(int, left(bi.u_codacess, 1)), st.ref
 				ENDTEXT
@@ -196,7 +196,7 @@ Do Case
 		Go Top
 		Select ft
 
-		** Relatório de Manutenção EA
+    ** Relatório de Manutenção EA
 	Case !Wexist("SFTAUTO") And nNumDos=18
 		Select ft
 		mBIStamp=''
@@ -282,7 +282,7 @@ Do Case
 		Go Top
 		Select ft
 
-		** Relatórios de Manutenção SADI/SADEI/BLOCO AUT/GÁS / PCF / Cortina de Fogo
+    ** Relatórios de Manutenção SADI/SADEI/BLOCO AUT/GÁS / PCF / Cortina de Fogo
 	Case !Wexist("SFTAUTO") And (nNumDos = 24 Or nNumDos = 22 Or nNumDos = 25 Or nNumDos = 26 Or nNumDos = 27 Or nNumDos = 28)
 		Select ft
 		mBIStamp = ""
